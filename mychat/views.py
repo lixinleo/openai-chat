@@ -69,10 +69,30 @@ def index(request):
         client = OpenAI()
         model=form.cleaned_data['model']
         
+        BASE_INSTRUCTIONS = """
+        You are a helpful assistant.
+
+        Return the answer as valid Markdown.
+
+        For every code block:
+        - Put a blank line before the opening fence.
+        - Put the opening fence on its own line.
+        - Include the language after the opening fence, for example: ```php
+        - Start the code on the next line.
+        - Put the closing fence on its own line.
+        - Never place a Markdown fence on the same line as prose or code.
+        """
+        
         # customize instructions for individual models.
         instructions_by_model = {
             "gpt-5.3-codex": "You are a helpful coding assistant.",
         }
+        
+        instructions = (
+            BASE_INSTRUCTIONS
+            + "\n"
+            + instructions_by_model.get(model, "You are a helpful assistant.")
+        )
 
         instructions = instructions_by_model.get(model, "You are a helpful assistant.")
 
