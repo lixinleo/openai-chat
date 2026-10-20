@@ -65,8 +65,6 @@ def markdown_to_safe_html(value):
 def index(request):
     form = ChatForm(request.POST or None, request=request)
     if request.method == "POST" and form.is_valid():
-        # set up an open api client
-        client = OpenAI()
         model=form.cleaned_data['model']
         
         BASE_INSTRUCTIONS = """
@@ -91,12 +89,11 @@ def index(request):
         instructions = (
             BASE_INSTRUCTIONS
             + "\n"
-            + instructions_by_model.get(model, "You are a helpful assistant.")
+            + instructions_by_model.get(model, "")
         )
 
-        instructions = instructions_by_model.get(model, "You are a helpful assistant.")
-
         try:
+            client = OpenAI()
             response = client.responses.create(
                             model=model,
                             instructions=instructions,
