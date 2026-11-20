@@ -1,6 +1,6 @@
-Django==4.2.0
-openai==2.32.0
-python-dotenv==1.2.1
-markdown==3.9
-pymdown-extensions==10.21.3
-bleach==6.2.0
+Django==4.2.8
+openai==3.57.0
+python-dotenv==1.2.4
+markdown==3.11.3
+pymdown-extensions==13.1.2
+bleach==6.4.0
