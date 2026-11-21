@@ -28,7 +28,7 @@ docker build --no-cache -t mychat-app .
 ### 3. Run the container
 
 ```bash
-docker run -d -it -p 8066:8066 mychat-app
+docker run -d -it --name openai-app -p 8066:8066 mychat-app
 ```
 
 ### 4. Access the application

@@ -81,22 +81,11 @@ def index(request):
         - Never place a Markdown fence on the same line as prose or code.
         """
         
-        # customize instructions for individual models.
-        instructions_by_model = {
-            "gpt-5.3-codex": "You are a helpful coding assistant.",
-        }
-        
-        instructions = (
-            BASE_INSTRUCTIONS
-            + "\n"
-            + instructions_by_model.get(model, "")
-        )
-
         try:
             client = OpenAI()
             response = client.responses.create(
                             model=model,
-                            instructions=instructions,
+                            instructions=BASE_INSTRUCTIONS,
                             input=form.cleaned_data['question'],
                         )
             answer = markdown_to_safe_html(response.output_text)
