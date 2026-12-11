@@ -1,5 +1,5 @@
-Django==4.2.8
-openai==3.57.0
+Django==5.2.20
+openai==3.66.0
 python-dotenv==1.2.4
 markdown==3.11.3
 pymdown-extensions==13.1.2
