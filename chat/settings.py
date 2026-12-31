@@ -10,7 +10,6 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/3.2/ref/settings/
 """
 
-import os
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -34,9 +33,6 @@ ALLOWED_HOSTS = [
     "localhost",
     "127.0.0.1",
 ]
-
-if my_lan_ip := os.getenv("my_lan_ip"):
-    ALLOWED_HOSTS.append(my_lan_ip)
 
 
 # Application definition
