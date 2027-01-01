@@ -32,7 +32,8 @@ button:active {
     margin-bottom: 1rem;
 }
 
-.form-control textarea {
+.form-control textarea,
+.follow-up textarea {
     font: inherit;
     padding: 0.25rem;
     border-radius: 4px;

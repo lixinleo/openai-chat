@@ -9,6 +9,37 @@ body {
     max-width: 60rem;
 }
 
+#serverResponse {
+    margin: 1.5rem auto;
+    width: 100%;
+    max-width: 60rem;
+}
+
+.answer-entry {
+    margin: 1.5rem auto;
+    width: 100%;
+}
+
+.answer-section {
+    margin-top: 1rem;
+}
+
+.follow-up {
+    margin: 1.5rem 0;
+}
+
+.follow-up textarea {
+    margin-bottom: 1rem;
+}
+
+.follow-up-button {
+    display: block;
+}
+
+.follow-up-answer {
+    margin-top: 2rem;
+}
+
 .error-message {
   color: #721c24;
   background-color: #f8d7da;

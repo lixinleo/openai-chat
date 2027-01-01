@@ -70,15 +70,23 @@
     <button type="submit">Send</button>
     <button type="button" id="clearBtn" onclick="clearContent()">Clear</button>
   </form>
-{% if answer %}
-<div id="content">
-  <button id="copyBtn" onclick="copyContent()">Append Answer to Question</button>
-  <div id="answer-section">
-    <h2>Answer from AI ({{ model }})</h2>
-    <div class="answer-content">{{ answer }}</div>
+  <div id="content">
+  {% if answer %}
+  <div id="serverResponse" class="answer-entry">
+    <div class="answer-section">
+      <h2>Answer from AI ({{ model }})</h2>
+      <div class="answer-content">{{ answer }}</div>
+    </div>
+    <div class="follow-up">
+      <textarea id="serverFollowUpQuestion" rows="3" placeholder="Ask a follow-up question" aria-label="Follow-up question"></textarea>
+      <button type="button" class="follow-up-button">Follow Up</button>
+    </div>
   </div>
-</div>
-{% endif %}
+  {{ form.question.value|json_script:"server-question" }}
+  {{ answer_text|json_script:"server-answer" }}
+  {% endif %}
+  </div>
+  <div id="ajaxError" class="error-message" role="alert" style="display: none;"></div>
 
 <script>
     window.MathJax = {
@@ -94,21 +102,161 @@
 </script>
 
 <script>
-  document.getElementById('chatForm').addEventListener('submit', function () {
-    document.getElementById('overlay').classList.add('active');
+  const chatForm = document.getElementById('chatForm');
+  const modelSelect = chatForm.elements.model;
+  const overlay = document.getElementById('overlay');
+  const content = document.getElementById('content');
+  const ajaxError = document.getElementById('ajaxError');
+
+  chatForm.addEventListener('submit', async function (event) {
+    event.preventDefault();
+    overlay.classList.add('active');
+    ajaxError.style.display = 'none';
+    const formData = new FormData(chatForm);
+    formData.set('model', modelSelect.value);
+    const question = formData.get('question');
+
+    try {
+      const response = await fetch(chatForm.action || window.location.href, {
+        method: 'POST',
+        headers: {
+          'X-Requested-With': 'XMLHttpRequest',
+          'X-CSRFToken': chatForm.querySelector('[name=csrfmiddlewaretoken]').value,
+        },
+        body: formData,
+      });
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Please check your question and model selection.');
+      }
+
+      appendAnswer(question, data);
+    } catch (error) {
+      ajaxError.textContent = error.message;
+      ajaxError.style.display = 'block';
+    } finally {
+      overlay.classList.remove('active');
+    }
   });
 
-  function copyContent() {
-    const contentDiv = document.getElementById('answer-section');
-    const text = contentDiv.innerText;
-    const questionField = document.getElementById('id_question');
-    questionField.value = questionField.value ? questionField.value + '\n' + text : text;
-    contentDiv.innerHTML = '';
-    document.getElementById('copyBtn').style.display = 'none';
+  function escapeHtml(value) {
+    const element = document.createElement('span');
+    element.textContent = value;
+    return element.innerHTML;
+  }
+
+  function appendAnswer(question, data) {
+    const firstAnswer = !content.querySelector(':scope > .answer-entry');
+    const answerEntry = document.createElement('div');
+    answerEntry.className = 'answer-entry';
+    answerEntry.conversationQuestion = question;
+    answerEntry.conversationAnswer = data.answer_text;
+    answerEntry.innerHTML =
+      '<div class="answer-section">' +
+      (firstAnswer ? '<h2>Answer from AI (' + escapeHtml(data.model) + ')</h2>' : '') +
+      '<div class="answer-content">' + data.answer + '</div>' +
+      '</div>' +
+      '<div class="follow-up">' +
+      '<textarea rows="3" placeholder="Ask a follow-up question" aria-label="Follow-up question"></textarea>' +
+      '<button type="button" class="follow-up-button">Follow Up</button>' +
+      '</div>';
+    content.querySelectorAll(':scope > .answer-entry > .follow-up').forEach(function (followUp) {
+      followUp.querySelector('textarea').readOnly = true;
+      const previousButton = followUp.querySelector('.follow-up-button');
+      if (previousButton) {
+        previousButton.disabled = true;
+        previousButton.remove();
+      }
+    });
+    content.appendChild(answerEntry);
+    if (firstAnswer) {
+      modelSelect.value = data.model;
+      modelSelect.disabled = true;
+    }
+    bindFollowUp(answerEntry);
+    if (window.MathJax && window.MathJax.typesetPromise) {
+      window.MathJax.typesetPromise([answerEntry]).catch(function (error) {
+        console.error('Unable to render math:', error);
+      });
+    }
+  }
+
+  function bindFollowUp(container) {
+    const followUpContainer = container.querySelector('.follow-up');
+    if (!followUpContainer) {
+      return;
+    }
+
+    const textarea = followUpContainer.querySelector('textarea');
+    const button = followUpContainer.querySelector('.follow-up-button');
+
+    textarea.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+        event.preventDefault();
+        button.click();
+      }
+    });
+
+    button.addEventListener('click', async function () {
+      const question = textarea.value.trim();
+      if (!question) {
+        textarea.focus();
+        return;
+      }
+
+      button.disabled = true;
+      overlay.classList.add('active');
+      ajaxError.style.display = 'none';
+      const history = [];
+      content.querySelectorAll(':scope > .answer-entry').forEach(function (entry) {
+        history.push({role: 'user', content: entry.conversationQuestion});
+        history.push({role: 'assistant', content: entry.conversationAnswer});
+      });
+      history.push({role: 'user', content: question});
+
+      try {
+        const response = await fetch(chatForm.action || window.location.href, {
+          method: 'POST',
+          headers: {
+            'X-Requested-With': 'XMLHttpRequest',
+            'X-CSRFToken': chatForm.querySelector('[name=csrfmiddlewaretoken]').value,
+          },
+          body: new URLSearchParams({
+            history: JSON.stringify(history),
+            model: modelSelect.value,
+          }),
+        });
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.error || 'Unable to process the follow-up.');
+        }
+
+        appendAnswer(question, data);
+      } catch (error) {
+        ajaxError.textContent = error.message;
+        ajaxError.style.display = 'block';
+      } finally {
+        button.disabled = textarea.readOnly;
+        overlay.classList.remove('active');
+      }
+    });
   }
 
   function clearContent() {
-    window.location.href = window.location.pathname;
+    content.replaceChildren();
+    ajaxError.style.display = 'none';
+    document.getElementById('id_question').value = '';
+    modelSelect.disabled = false;
+  }
+
+  const serverResponse = document.getElementById('serverResponse');
+  if (serverResponse) {
+    modelSelect.disabled = true;
+    serverResponse.conversationQuestion = JSON.parse(document.getElementById('server-question').textContent);
+    serverResponse.conversationAnswer = JSON.parse(document.getElementById('server-answer').textContent);
+    bindFollowUp(serverResponse);
   }
 </script>
 {% endblock %}
