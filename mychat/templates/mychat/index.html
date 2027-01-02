@@ -67,7 +67,7 @@
     </div>
     {% endif %}
 
-    <button type="submit">Send</button>
+    <button type="submit" id="sendBtn">Send</button>
     <button type="button" id="clearBtn" onclick="clearContent()">Clear</button>
   </form>
   <div id="content">
@@ -80,6 +80,7 @@
     <div class="follow-up">
       <textarea id="serverFollowUpQuestion" rows="3" placeholder="Ask a follow-up question" aria-label="Follow-up question"></textarea>
       <button type="button" class="follow-up-button">Follow Up</button>
+      <button type="button" class="clear-and-ask-button" onclick="clearContent()">Clear and Ask another Question</button>
     </div>
   </div>
   {{ form.question.value|json_script:"server-question" }}
@@ -104,6 +105,8 @@
 <script>
   const chatForm = document.getElementById('chatForm');
   const modelSelect = chatForm.elements.model;
+  const sendButton = document.getElementById('sendBtn');
+  const clearButton = document.getElementById('clearBtn');
   const overlay = document.getElementById('overlay');
   const content = document.getElementById('content');
   const ajaxError = document.getElementById('ajaxError');
@@ -160,6 +163,7 @@
       '<div class="follow-up">' +
       '<textarea rows="3" placeholder="Ask a follow-up question" aria-label="Follow-up question"></textarea>' +
       '<button type="button" class="follow-up-button">Follow Up</button>' +
+      '<button type="button" class="clear-and-ask-button" onclick="clearContent()">Clear and Ask another Question</button>' +
       '</div>';
     content.querySelectorAll(':scope > .answer-entry > .follow-up').forEach(function (followUp) {
       followUp.querySelector('textarea').readOnly = true;
@@ -168,11 +172,17 @@
         previousButton.disabled = true;
         previousButton.remove();
       }
+      const previousClearButton = followUp.querySelector('.clear-and-ask-button');
+      if (previousClearButton) {
+        previousClearButton.remove();
+      }
     });
     content.appendChild(answerEntry);
     if (firstAnswer) {
       modelSelect.value = data.model;
       modelSelect.disabled = true;
+      sendButton.hidden = true;
+      clearButton.hidden = true;
     }
     bindFollowUp(answerEntry);
     if (window.MathJax && window.MathJax.typesetPromise) {
@@ -249,11 +259,15 @@
     ajaxError.style.display = 'none';
     document.getElementById('id_question').value = '';
     modelSelect.disabled = false;
+    sendButton.hidden = false;
+    clearButton.hidden = false;
   }
 
   const serverResponse = document.getElementById('serverResponse');
   if (serverResponse) {
     modelSelect.disabled = true;
+    sendButton.hidden = true;
+    clearButton.hidden = true;
     serverResponse.conversationQuestion = JSON.parse(document.getElementById('server-question').textContent);
     serverResponse.conversationAnswer = JSON.parse(document.getElementById('server-answer').textContent);
     bindFollowUp(serverResponse);

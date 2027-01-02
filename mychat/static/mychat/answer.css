@@ -33,7 +33,8 @@ body {
 }
 
 .follow-up-button {
-    display: block;
+    display: inline-block;
+    margin-right: 0.5rem;
 }
 
 .follow-up-answer {
